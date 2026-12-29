@@ -1,0 +1,12 @@
+# La base gratuite s'endort après une semaine sans visite : on passe la voir deux fois par semaine.
+name: veille
+on:
+  schedule: [{cron: '17 5 * * 1,4'}]
+  workflow_dispatch:
+permissions: {}
+jobs:
+  bonjour:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 20 -X POST -H 'apikey: sb_publishable_2M4XHYuVHQCpelYHhfBSAA_qdOjzSnm' -H 'Content-Type: application/json' -d '{}' https://ixtirtzmcewrurmeplec.supabase.co/rest/v1/rpc/veille
