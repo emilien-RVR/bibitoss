@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <title>The world of bibitoss</title>
-<!--tete--><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-lA7TjJfaQrv11b0luxmOHAOjcw6I0zppe5OGf4rdtjs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' https://ixtirtzmcewrurmeplec.supabase.co wss://ixtirtzmcewrurmeplec.supabase.co; frame-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'"><!--/tete-->
+<!--tete--><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-ymrAbIK59owRVCLLKpPd22/PV7tiRh8kfqIyHpSODJY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' https://ixtirtzmcewrurmeplec.supabase.co wss://ixtirtzmcewrurmeplec.supabase.co; frame-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'"><!--/tete-->
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
 <meta name="description" content="Un jeu à deux pour la maison.">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-180.png">
@@ -794,7 +794,7 @@ setInterval(tick,1000);
    La base est lue d'un coup à chaque ouverture : elle doit rester petite (25 000 fiches au plus, et bien moins par collection).
    Les vieilles fiches sont donc réunies par mois dans une seule fiche « pack- », relue comme si rien n'avait changé.
    Ordre obligatoire : écrire le paquet, le relire sur le serveur, comparer, et seulement ensuite effacer les fiches réunies. */
-const VER='2026.12.30-6';$('ver').textContent='Version '+VER;
+const VER='2026.12.30-7';$('ver').textContent='Version '+VER;
 let nSou=0,depart=0,lentR=0,ips=0;
 const souci=(q,e)=>{const m=String(e?.message||e?.code||e).slice(0,300);console.error(q,e);if(!db||nSou>5||/ResizeObserver/.test(m))return;nSou++;db.doc('soucis/e'+hash(VER+q+m)).set({q,m,s:String(e?.stack||'').slice(0,600),v:VER,p:me||'',ua:navigator.userAgent.slice(0,180),at:Date.now()}).catch(()=>{})};
 const sur=(q,f)=>{try{const x=f();x?.catch?.(e=>souci(q,e));return x}catch(e){souci(q,e)}};
