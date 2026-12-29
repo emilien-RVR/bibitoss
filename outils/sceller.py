@@ -11,6 +11,6 @@ for f,co in(('index.html',f"'self' {B} {B.replace('https','wss')}"),('duo.html',
     c=f"default-src 'none'; script-src 'self' {h}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src {co}; frame-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'"
     s,k=re.subn(r'<!--tete-->.*?<!--/tete-->',lambda m:f'<!--tete--><meta http-equiv="Content-Security-Policy" content="{c}"><!--/tete-->',s,flags=re.S);assert k==1;open(R+f,'w',encoding='utf8',newline='').write(s)
 HORS={'sw.js','README.md'};F={f:hashlib.sha256(open(R+f,'rb').read()).hexdigest()[:16] for f in sorted(os.listdir(R)) if os.path.isfile(R+f) and not f.startswith('.') and f not in HORS}
-N=[f for f in F if re.search(r'^(index\.html|maison\.js|ile\.js|monde\.js|manifest\.webmanifest)$|\.woff2$|^icone-192\.png$|^icone-avis\.png$|^icones\.webp$',f)]
+N=[f for f in F if re.search(r'^(index\.html|maison\.js|ile\.js|aide\.js|monde\.js|manifest\.webmanifest)$|\.woff2$|^icone-192\.png$|^icone-avis\.png$|^icones\.webp$',f)]
 m=lis('outils/sw.modele.js').replace('/*LISTE*/{}',json.dumps(F,ensure_ascii=False,separators=(',',':'))).replace('/*NOYAU*/[]',json.dumps(N,separators=(',',':')))
 open(R+'sw.js','w',encoding='utf8').write(m);print(len(F),'fichiers,',re.search(r"const VER='([^']+)'",lis('index.html'))[1])
