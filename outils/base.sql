@@ -171,3 +171,22 @@ create function public.veille() returns boolean language sql stable security def
 revoke execute on all functions in schema prive from public, anon, authenticated;
 revoke execute on function public.ouvrir(text,text,text),public.lire(text,bigint),public.ecrire(text,jsonb),public.bail(text,text,text,int),public.lien_poser(text,text,text),public.lien_attend(text,text),public.lien_prendre(text),public.changer(text,text,text,bigint,jsonb),public.technique(text,text,text,jsonb),public.veille() from public, authenticated;
 grant execute on function public.ouvrir(text,text,text),public.lire(text,bigint),public.ecrire(text,jsonb),public.bail(text,text,text,int),public.lien_poser(text,text,text),public.lien_attend(text,text),public.lien_prendre(text),public.changer(text,text,text,bigint,jsonb),public.technique(text,text,text,jsonb),public.veille() to anon;
+-- une copie de tout, chiffrée elle aussi, chaque semaine ; on garde les cinq dernières
+create table prive.copies(id bigint generated always as identity primary key,maison bigint not null references prive.maisons(id) on delete cascade,quand timestamptz not null default now(),n bigint not null,l jsonb not null);
+create index copies_maison on prive.copies(maison,quand);
+alter table prive.copies enable row level security;
+revoke all on prive.copies from public, anon, authenticated;
+create function prive.copier() returns void language plpgsql set search_path='' as $$
+begin
+  insert into prive.copies(maison,n,l)
+  select h.id,h.n,(select jsonb_agg(jsonb_build_array(f.i,f.c)) from prive.fiches f where f.maison=h.id and f.c is not null)
+  from prive.maisons h where exists(select 1 from prive.fiches f where f.maison=h.id and f.c is not null)
+    and not exists(select 1 from prive.copies c where c.maison=h.id and (c.n=h.n or c.quand>now()-interval '6 days'));
+  delete from prive.copies c where c.id in(select id from(select id,row_number() over(partition by maison order by quand desc) r from prive.copies) x where r>5);
+end $$;
+revoke execute on function prive.copier() from public, anon, authenticated;
+-- après un changement de clé, les anciennes copies ne servent plus et l'ancienne clé ne doit plus rien ouvrir
+create function prive.oublier() returns trigger language plpgsql set search_path='' as $$ begin delete from prive.copies where maison=new.id; return new; end $$;
+revoke execute on function prive.oublier() from public, anon, authenticated;
+create trigger cle_changee after update of jeton on prive.maisons for each row when (old.jeton is distinct from new.jeton) execute function prive.oublier();
+create or replace function public.veille() returns boolean language plpgsql security definer set search_path='' as $$ begin perform prive.copier(); return true; end $$;

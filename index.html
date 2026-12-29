@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <title>The world of bibitoss</title>
-<!--tete--><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-jEpGSyU3ZGpE9f85SJOZRU01SxVdCyrvpNhnckJMM+k='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' https://ixtirtzmcewrurmeplec.supabase.co wss://ixtirtzmcewrurmeplec.supabase.co; frame-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'"><!--/tete-->
+<!--tete--><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Fsw5gKTm1eajK17RfhuohBzbwtc7CqDNp/X9AtLwrf8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' https://ixtirtzmcewrurmeplec.supabase.co wss://ixtirtzmcewrurmeplec.supabase.co; frame-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'"><!--/tete-->
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
 <meta name="description" content="Un jeu à deux pour la maison.">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-180.png">
@@ -720,7 +720,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(x.kr)once('kdo',()=>del('album',kid(thm(x.kr),oth(me))));
   else if(x.ko)once('kdo',async()=>{const i=kid(thm(x.ko),oth(me)),q=S.album[i];if(q&&await put('album',i,{...q,st:'offert',oa:Date.now()}))toast('Beau geste.')});
   else if(x.ex)once('env',()=>ecritE(envies(me).filter(y=>y.i!==x.ex)));
-  else if(x.th)once('th',()=>put('game','th-'+x.tm,{n:x.th,by:me,at:Date.now()}));
+  else if(x.th)once('th',()=>put('game','th-'+x.tm,{n:x.th,by:me,at:Date.now()}).then(()=>setTimeout(()=>sur('mesures',mesurer),2500)));
  else if(x.mot)once('mot',async()=>{const t=iso(dn()),w=Object.entries(S.words).filter(([,w])=>w.to===me&&!w.day).sort((a,b)=>a[1].at-b[1].at)[0];if(w)await put('words',w[0],{...w[1],day:t});else{vuq=t+me;try{localStorage.setItem('mdb-mot',vuq)}catch{}render()}});
  else if(x.off)once(x.off,()=>saveChore(x.off,{off:!cat().find(t=>t.id===x.off).off}));
 });
@@ -731,7 +731,7 @@ $('eds').onchange=e=>{const d=e.target.closest('.ed');if(d)saveChore(d.dataset.i
 $('addt').onclick=async()=>{const id='x'+nid(),o={n:'Nouvelle tâche',m:10,f:7,w:'auto',r:'Ajouts maison'};if(await put('chores',id,o)){S.chores[id]=o;neuf();settings();const i=$('en-'+id);i.closest('details').open=true;i.select()}};
 $('motb').onclick=()=>once('motb',async()=>{const v=$('motx').value.trim(),o=oth(me);if(!v)return toast('Écris un mot avant de fermer l’enveloppe.');if(await put('words','w-'+nid(),{to:o,by:me,tx:v,at:Date.now(),day:''})){$('motx').value='';toast('Enveloppe fermée.')}});
 $('bell').onclick=ouvreN;$('pnew').onclick=()=>prevoir();for(const i of['dlg','nots'])$(i).onclick=e=>{if(e.target===$(i))$(i).close()};
-document.addEventListener('submit',e=>{if(e.target.id==='fvm'){e.preventDefault();return vmok(+e.target.querySelector('input').value)}if(e.target.id==='fenv'){e.preventDefault();const v=$('env').value.trim();if(v&&envies(me).length<40)once('env',async()=>{if(await ecritE([...envies(me),{i:nid(),n:v}]))$('env').value=''});return}if(e.target.id!=='fth')return;e.preventDefault();const v=e.target.querySelector('input').value.trim(),m=e.target.dataset.tm;if(v){document.activeElement.blur();once('th',()=>put('game','th-'+m,{n:v,by:me,at:Date.now()}))}});
+document.addEventListener('submit',e=>{if(e.target.id==='fvm'){e.preventDefault();return vmok(+e.target.querySelector('input').value)}if(e.target.id==='fenv'){e.preventDefault();const v=$('env').value.trim();if(v&&envies(me).length<40)once('env',async()=>{if(await ecritE([...envies(me),{i:nid(),n:v}]))$('env').value=''});return}if(e.target.id!=='fth')return;e.preventDefault();const v=e.target.querySelector('input').value.trim(),m=e.target.dataset.tm;if(v){document.activeElement.blur();once('th',()=>put('game','th-'+m,{n:v,by:me,at:Date.now()}).then(()=>setTimeout(()=>sur('mesures',mesurer),2500)))}});
 $('timer').onclick=()=>{tEnd=tEnd?0:Date.now()+6e5;tick()};
 let day=dn();
 function tick(){if(tEnd){const s=Math.ceil((tEnd-Date.now())/1e3);if(s<=0){tEnd=0;toast('Temps écoulé, on pose tout. Cochez ce que vous avez fait !')}else{$('timer').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')} (toucher pour arrêter)`;return}}
@@ -741,12 +741,12 @@ setInterval(tick,1000);
    La base est lue d'un coup à chaque ouverture : elle doit rester petite (25 000 fiches au plus, et bien moins par collection).
    Les vieilles fiches sont donc réunies par mois dans une seule fiche « pack- », relue comme si rien n'avait changé.
    Ordre obligatoire : écrire le paquet, le relire sur le serveur, comparer, et seulement ensuite effacer les fiches réunies. */
-const VER='2026.12.30';$('ver').textContent='Version '+VER;
+const VER='2026.12.30-2';$('ver').textContent='Version '+VER;
 let nSou=0,depart=0,lentR=0,ips=0;
 const souci=(q,e)=>{const m=String(e?.message||e?.code||e).slice(0,300);console.error(q,e);if(!db||nSou>5||/ResizeObserver/.test(m))return;nSou++;db.doc('soucis/e'+hash(VER+q+m)).set({q,m,s:String(e?.stack||'').slice(0,600),v:VER,p:me||'',ua:navigator.userAgent.slice(0,180),at:Date.now()}).catch(()=>{})};
 const sur=(q,f)=>{try{const x=f();x?.catch?.(e=>souci(q,e));return x}catch(e){souci(q,e)}};
 addEventListener('error',e=>souci('page',e.error||e.message));addEventListener('unhandledrejection',e=>souci('promesse',e.reason));
-const mesurer=encore=>{let k='';try{k=localStorage.getItem('mdb-ms')||''}catch{}const j=iso(dn())+VER;if(!db||!me||(k===j&&!encore))return;try{localStorage.setItem('mdb-ms',j)}catch{}return db.doc('mesures/'+me+'-'+hash(navigator.userAgent)).set({v:VER,p:me,depart,dessin:Math.round(lentR),ips,ecran:[innerWidth,innerHeight,devicePixelRatio||1],ua:navigator.userAgent.slice(0,180),at:Date.now()})};
+const mesurer=encore=>{let k='';try{k=localStorage.getItem('mdb-ms')||''}catch{}const themes=Object.keys(S.game).filter(k=>/^th-/.test(k)).sort().slice(-3).map(k=>k.slice(3)+' '+S.game[k].n).join(', '),j=iso(dn())+VER+themes;if(!db||!me||(k===j&&!encore))return;try{localStorage.setItem('mdb-ms',j)}catch{}return db.doc('mesures/'+me+'-'+hash(navigator.userAgent)).set({v:VER,p:me,themes,depart,dessin:Math.round(lentR),ips,ecran:[innerWidth,innerHeight,devicePixelRatio||1],ua:navigator.userAgent.slice(0,180),at:Date.now()})};
 /* une fiche abîmée est ignorée, elle ne doit jamais empêcher l'appli de s'ouvrir */
 const JR=/^\d{4}-\d\d-\d\d$/,SAIN={events:x=>typeof x.t==='string'&&JR.test(x.day),rare:x=>typeof x.t==='string'&&JR.test(x.day),buys:x=>!!x.p&&!isNaN(+x.c||0),cards:x=>!!x.p&&!!x.c,plans:x=>!!x.t&&JR.test(x.day),rec:x=>!!x.t&&JR.test(x.since),ile:x=>!!x.k,malade:x=>!!x.p&&JR.test(x.du)};
 const ouvre=(c,docs)=>{const o={},P={},ok=x=>x&&typeof x==='object'&&(!SAIN[c]||SAIN[c](x));for(const d of docs){const x=d.data();if(x?.pk){for(const i in x.pk)if(ok(x.pk[i]))P[i]=x.pk[i]}else if(ok(x))o[d.id]=x}return{...P,...o}};
