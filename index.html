@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <title>The world of bibitoss</title>
-<!--tete--><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-4ggHqcadPfWOQP9gO6edBOhxpd46zCS3UyKxAOX8yGI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' https://ixtirtzmcewrurmeplec.supabase.co wss://ixtirtzmcewrurmeplec.supabase.co; frame-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'"><!--/tete-->
+<!--tete--><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-dln1JLazLKEhSH4r1CysW1LU+oc0FdHD4ZHe5vHspko='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' https://ixtirtzmcewrurmeplec.supabase.co wss://ixtirtzmcewrurmeplec.supabase.co; frame-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'"><!--/tete-->
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
 <meta name="description" content="Un jeu à deux pour la maison.">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-180.png">
@@ -584,6 +584,7 @@ let igr=false;function ietat({pose:p,sel:s,scu}){if(iav){if(scu!=null)ireste=scu
 /* on montre tout de suite, puis on enregistre ; si l'enregistrement échoue, on revient en arrière */
 async function igarde(docs,achats=[]){const av=[...docs,...achats.map(([id,d])=>['buys',id,{p:me,at:Date.now(),day:iso(dn()),...d}])].map(([c,id,d])=>[c,id,d,S[c][id]]);for(const[c,id,d]of av)S[c][id]=d;[isig,tsig]=isign();ipo();const r=await Promise.all(av.map(([c,id,d])=>put(c,id,d)));if(r.every(Boolean))return true;for(let i=0;i<av.length;i++){const[c,id,,x]=av[i];if(x)S[c][id]=x;else delete S[c][id];if(r[i]&&db)(x?db.doc(c+'/'+id).set(x):db.doc(c+'/'+id).delete()).catch(()=>{})}render();return false}
 const idoc=(id,x)=>{const b=ibase()[id]||{};return['ile',id,{k:b.k,x:b.x,y:b.y,f:b.f?1:0,...(b.by?{by:b.by}:{}),...x,at:Date.now()}]};
+/* on repart toujours de ce que l'autre vient de poser : redessiner l'île ne doit rien lui enlever */
 const isol=achats=>{const q=E.iles[ici],B=ibase(),D=[['terre',q.th,{lvl:q.lvl||0,...(q.f?{f:q.f}:{}),...(q.fn?{fn:q.fn}:{}),by:me,at:Date.now()}]];for(const id in B){const b=B[id],a=E.obj[id];if(b.res||!Ile.K[b.k])continue;if(!a)D.push(idoc(id,{res:1}));else if(a.x!==b.x||a.y!==b.y||!!a.f!==!!b.f)D.push(idoc(id,{x:a.x,y:a.y,f:a.f?1:0}))}const p=igarde(D,achats);construit();I.relit(false);return p};
 const iote=h=>{for(const id of h||[])delete E.obj[id]};
 $('t-ile').addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('button');if(!b||!I)return;const d=b.dataset,c=sous(me),K=Ile.K,manque=p=>toast(`Il te manque ${coins(p-c)}. ${p-c>150?'Encore quelques corvées !':'Presque !'}`);
@@ -598,7 +599,7 @@ $('t-ile').addEventListener('click',e=>{e.stopPropagation();const b=e.target.clo
  else if(d.forme){iav=true;isc=false;iforme();$('ipli').hidden=true}
  else if(d.fn){construit();iote(I.forme(ici,d.fn));iforme()}
  else if(d.fo){if(d.fo==='main'){isc=true;iavis='';I.sculpte(ici)}else if(d.fo==='retour'){isc=false;I.sculpte(null);iforme()}
-  else{isc=false;iav=null;I.sculpte(null);if(d.fo==='non'){construit();I.relit(true);I.aller(ici)}else{iote(I.sol(ici));isol()}$('iact').hidden=true;$('ibo').hidden=$('ipli').hidden=false;irayon()}}
+  else{isc=false;iav=null;I.sculpte(null);if(d.fo==='non'){construit();I.relit(true);I.aller(ici)}else{const{lvl,f,fn}=E.iles[ici];construit();const z=E.iles[ici];if(z.lvl===lvl){delete z.f;delete z.fn;Object.assign(z,f?{f}:{},fn?{fn}:{})}else toast("L'île vient d'être agrandie. Redessine-la avec sa nouvelle taille.");iote(Ile.deborde(E,Object.keys(E.obj)));iote(I.sol(ici));isol()}$('iact').hidden=true;$('ibo').hidden=$('ipli').hidden=false;irayon()}}
  else if(d.niv){const q=I.sel,v=q&&NIV[q.k];if(!v||v.s!==d.niv||c<v.p)return;E.obj[q.id].k=v.s;I.fini(q.id,'niv');irayon();igarde([idoc(q.id,{k:v.s})],[[`niv-${v.s}`,{k:'niv',n:`a amélioré votre maison : niveau ${v.l+1}`,c:v.p,o:q.id}]])}
  else if(d.a){const p=I.pose,s=I.sel;if(d.a==='non'){I.annule();irayon()}else if(d.a==='tour')I.tourne();else if(d.a==='bouge')I.place(s.k,s.id,s.x,s.y,s.f);else if(d.a==='ranger'){delete E.obj[s.id];(ires[s.k]??=[]).push(s.id);I.fini();igarde([idoc(s.id,{res:1})]);irayon()}
   else if(d.a==='ok'&&p?.ok){const neuf=!p.id,paye=neuf&&!igr,pr=K[p.k][2],id=p.id||(igr?ires[p.k].shift():'o'+nid());if(paye&&c<pr)return manque(pr);E.obj[id]={k:p.k,x:p.x,y:p.y,...(p.f?{f:1}:{})};I.fini(id,neuf);igarde([['ile',id,{...idoc(id,{k:p.k,x:p.x,y:p.y,f:p.f?1:0,...(paye?{by:me}:{})})[2],res:0}]],paye?[['ile-'+id,{k:'ile',n:K[p.k][0],c:pr,o:id}]]:[]);irayon();
@@ -814,7 +815,7 @@ setInterval(tick,1000);
    La base est lue d'un coup à chaque ouverture : elle doit rester petite (25 000 fiches au plus, et bien moins par collection).
    Les vieilles fiches sont donc réunies par mois dans une seule fiche « pack- », relue comme si rien n'avait changé.
    Ordre obligatoire : écrire le paquet, le relire sur le serveur, comparer, et seulement ensuite effacer les fiches réunies. */
-const VER='2026.12.30-8';$('ver').textContent='Version '+VER;
+const VER='2026.12.30-9';$('ver').textContent='Version '+VER;
 let nSou=0,depart=0,lentR=0,ips=0;
 const souci=(q,e)=>{const m=String(e?.message||e?.code||e).slice(0,300);console.error(q,e);if(!db||nSou>5||/ResizeObserver/.test(m))return;nSou++;db.doc('soucis/e'+hash(VER+q+m)).set({q,m,s:String(e?.stack||'').slice(0,600),v:VER,p:me||'',ua:navigator.userAgent.slice(0,180),at:Date.now()}).catch(()=>{})};
 const sur=(q,f)=>{try{const x=f();x?.catch?.(e=>souci(q,e));return x}catch(e){souci(q,e)}};
