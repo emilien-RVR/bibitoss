@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <title>The world of bibitoss</title>
-<!--tete--><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-nwNPCCKXRworvPzVy1a7cxXQTKo697GDkEolddcoZBo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' https://ixtirtzmcewrurmeplec.supabase.co wss://ixtirtzmcewrurmeplec.supabase.co; frame-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'"><!--/tete-->
+<!--tete--><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-+RjnPkVwHUyJKLkN2ofDK3AFbH+Bq+DGeLbYsyZ0/44='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' https://ixtirtzmcewrurmeplec.supabase.co wss://ixtirtzmcewrurmeplec.supabase.co; frame-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'"><!--/tete-->
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
 <meta name="description" content="Un jeu à deux pour la maison.">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-180.png">
@@ -313,7 +313,9 @@ const doneOf=(t,f,d,p)=>(IX().k.get(t.id)||[]).filter(([,e])=>(f==='day'?e.day==
 const DEB='2027-01-01',st0=()=>{const x=G()?.start;return x&&x>DEB?x:DEB},avant=()=>dn()<un(st0()),dansJ=()=>{const x=new Date;return un(st0())-Math.floor(Date.UTC(x.getFullYear(),x.getMonth(),x.getDate())/864e5)},j0=()=>Math.max(dn(),un(st0())),debJ=()=>new Date(un(st0())*864e5).toLocaleDateString('fr-FR',{day:'numeric',month:'long',timeZone:'UTC'}).replace(/^1 /,'1er '),pasEncore=()=>toast(`On commence le ${debJ()}. D'ici là, rien ne compte : prépare ton planning !`);
 /* « pas besoin » : une tâche inutile aujourd'hui (tous les jours) ou cette semaine (les autres). Aucun point, mais le monstre perd les PV prévus pour elle, 40 % au plus. Quatre par jour à vous deux */
 const PBM=4,pbk=(t,d,p)=>`pb-${iso(t.f<=1?d:mon(wk(d)))}-${t.id}${t.w==='each'?'-'+(p||me):''}`,pbx=(t,d,p)=>S.propre[pbk(t,d,p)],pbN=()=>Object.values(S.propre).filter(x=>x.pb&&x.day===iso(dn())).length;
-const hp=w=>{const s=un(st0()),a=Math.max(mon(w),s),n=Math.max(1,Math.min(7,mon(w)+7-a)),D=plan('day',mon(w),1),E=plan('week',mon(w),1),v=l=>l.reduce((x,t)=>x+t.p*t.k*(t.w==='each'?2:1),0);let q=0,z=0;for(let i=0;i<n;i++)q+=1-.5*(mal('p1',a+i)+mal('p2',a+i));const T=v(D)*n+v(E)*n/7;
+/* un monstre battu l'est pour de bon : ses PV sont notés à ce moment-là, et changer un réglage ensuite n'y touche plus */
+const koK=w=>'ko-'+iso(mon(w)),koE=new Set,fige=(w,h)=>{const k=koK(w);if(S.game[k]||koE.has(k)||avant())return;koE.add(k);put('game',k,{h,at:Date.now()}).then(o=>{if(!o)koE.delete(k)})};
+const hp=w=>{const gel=S.game[koK(w)];if(gel?.h>0)return gel.h;const s=un(st0()),a=Math.max(mon(w),s),n=Math.max(1,Math.min(7,mon(w)+7-a)),D=plan('day',mon(w),1),E=plan('week',mon(w),1),v=l=>l.reduce((x,t)=>x+t.p*t.k*(t.w==='each'?2:1),0);let q=0,z=0;for(let i=0;i<n;i++)q+=1-.5*(mal('p1',a+i)+mal('p2',a+i));const T=v(D)*n+v(E)*n/7;
  for(const k in S.propre){const x=S.propre[k];if(!x.pb||x.week!==iso(mon(w)))continue;const g=l=>l.find(t=>t.id===x.t),t=g(D),u=t?null:g(E);if(t){if(!(IX().j.get(x.day)||[]).some(e=>e.t===t.id))z+=t.p*t.k}else if(u)z+=u.p*Math.max(0,u.k-(IX().s.get(x.week)||[]).filter(e=>e.t===u.id).length)*n/7}
  return Math.max(20,Math.round(.75*(T-Math.min(z,.4*T))*q/n))};
 const pts=(w,p)=>Math.round((IX().s.get(iso(mon(w)))||[]).reduce((a,e)=>a+(+e.pts||0)*shp(e,p),0));
@@ -409,6 +411,7 @@ function fil(){const o=oth(me),n=dn(),L=[],lim=Date.now()-8*864e5,a=(k,at,ic,tx,
  for(const k in S.plans){const x=S.plans[k],t=tk(x.t);if(x.p===o&&!x.off&&x.by===o&&t&&S.asks[aDeux(un(x.day),x.t)]?.from!==o)a('p'+k+x.at,x.at,x.t,`${N} a réservé : ${esc(t.n)}, ${jn(un(x.day))}`,{go:'plan',d:un(x.day)})}
  {const PR={};for(const k in S.prises){const x=S.prises[k];if(!x.t||x.by!==o)continue;const g=(x.p===me?'m':'o')+x.w,q=PR[g]??={n:0,at:0,p:x.p};q.n++;q.at=Math.max(q.at,x.at)}for(const g in PR){const q=PR[g],s=q.n>1?'s':'';a('w'+g+q.at,q.at,'u_org',q.p===me?`${N} a partagé la semaine : ${q.n} tâche${s} pour toi`:`${N} a pris ${q.n} tâche${s} pour la semaine`,{go:'org'})}}
  for(const k in S.malade){const x=S.malade[k];if(x.fin&&x.p===o)a('mf'+k,x.fin,'u_mal',`${N} va mieux`);else if(!x.au&&(x.p===o||x.by===o))a('md'+k,x.at,'u_mal',x.p===o?`${N} est malade. Ses tâches sont libres.`:`${N} a signalé que tu es malade. Repose-toi.`)}
+ for(const k in S.chores){const x=S.chores[k],t=tk(k);if(x.by===o&&x.at&&t)a('g'+k+x.at,x.at,'u_reg',x.off?`${N} a désactivé une tâche : ${esc(t.n)}`:`${N} a réglé une tâche : ${esc(t.n)}, ${dur(t.m)}, ${t.p} points`,{go:'reg'})}
  for(const k in S.rec){const x=S.rec[k],t=tk(x.t);if(x.p===o&&t)a('r'+k,x.at,x.t,`${N} s'occupe de : ${esc(t.n)}, chaque ${JS[x.dow]}`,{go:'plan'})}
  {const b=Object.entries(S.propre).filter(([,x])=>x.pb&&x.p===o&&tk(x.t)),J=new Set(b.map(([,x])=>x.day));for(const j of J){const l=b.filter(([,x])=>x.day===j);a('q'+j+l.length,Math.max(...l.map(([,x])=>x.at)),'u_brille',`${N} a noté « pas besoin » : ${l.map(([,x])=>esc(tk(x.t).n)).join(', ')}`)}}
  for(const k in S.propre){const x=S.propre[k],t=tk(x.t);if(!x.pb&&x.p===o&&t&&t.w!=='each')a('n'+k+x.at,x.at,x.t,`${N} signale que c'est propre : ${esc(t.n)}`,{go:'plan'})}
@@ -590,6 +593,7 @@ function render(){
  const d=dn(),w=wk(d),H=avant()?hp(wk(un(st0()))):hp(w),D=pts(w),L=Math.max(0,H-D),ko=!!G()?.home&&L===0,k=mi(avant()?wk(un(st0())):w),mode=ko?2:L/H>.5?0:1;
  $('mname').textContent=MON[k][0];$('mname').style.fontSize=MON[k][0].length>13?'clamp(20px,6.100vw,32px)':'';if(mk!==k+'-'+mode){mk=k+'-'+mode;$('mon').innerHTML=monster(k,L/H,ko)}{const h=(new Date).getHours(),c=h>=5&&h<10?'aube':h>=10&&h<17?'jour':h>=17&&h<21?'soir':'nuit';if($('ciel').dataset.c!==c){$('ciel').dataset.c=c;$('ciel').style.backgroundImage=`url(ciel-${c}.webp)`}}$('mon').classList.toggle('ko',ko);
  if(!ready)return;
+ if(ko)fige(w,H);
  const j=mon(w)+7-d;$('left').textContent=j===1?'Dernier jour !':`Encore ${j} jours`;if(avant()){const k=dansJ();$('left').textContent=k>1?`Dans ${k} jours`:k?'Demain !':'Cette nuit !'}
  $('hpi').style.width=100*L/H+'%';$('hpt').textContent=ko?'KO !':avant()?`Arrive le ${debJ()}`:`${L} PV sur ${H}`;
  if(prev&&prev.w===w&&D>prev.D){const f=document.createElement('div');f.className='fly';f.textContent='-'+(D-prev.D);$('arena').append(f);setTimeout(()=>f.remove(),1000);$('mon').classList.add('hit');setTimeout(()=>$('mon').classList.remove('hit'),460);
@@ -662,7 +666,7 @@ const calc=t=>{const h=hate(t);return `${t.m} min × ${(t.met/2.5).toFixed(2).re
 function settings(){const op=new Set([...document.querySelectorAll('#eds details[open]')].map(d=>d.dataset.r)),l=cat();
  $('eds').innerHTML=[...new Set(l.map(t=>t.r))].map(r=>`<details data-r="${esc(r)}" ${op.has(r)?'open':''}><summary>${esc(r)}</summary>${l.filter(t=>t.r===r).map(t=>{const i=esc(t.id);return `<div class="ed ${t.off?'off':''}" data-id="${i}"><input id="en-${i}" aria-label="Nom" maxlength="60" value="${esc(t.n)}"><label for="em-${i}">Minutes<input id="em-${i}" type="number" inputmode="numeric" min="1" max="240" value="${t.m}"></label><label for="ef-${i}">Fréquence<select id="ef-${i}">${FQ.map(([v,n])=>`<option value="${v}" ${v===t.f?'selected':''}>${n}</option>`).join('')}</select></label><label for="ew-${i}">Qui<select id="ew-${i}">${[['auto','Au choix'],['each','Chacun le sien'],['p1','Toujours '+nm('p1')],['p2','Toujours '+nm('p2')]].map(([v,n])=>`<option value="${v}" ${v===t.w?'selected':''}>${esc(n)}</option>`).join('')}</select></label><button data-off="${i}" style="align-self:end">${t.off?'Activer':'Désactiver'}</button><p class="mut" id="ec-${i}">${calc(t)}</p></div>`}).join('')}</details>`).join('');
  $('s1').value=nm('p1');$('s2').value=nm('p2');homeBox('home2',G()?.home)}
-const saveChore=async(id,x={})=>{const n=$('en-'+id).value.trim();if(!n)return toast('Donne un nom à la tâche.');const t=cat().find(t=>t.id===id),o={...S.chores[id],n,m:Math.max(1,Math.min(240,Math.round(+$('em-'+id).value)||5)),f:+$('ef-'+id).value,w:$('ew-'+id).value,...x};if(!DT.some(d=>d[0]===id))o.r=t?.r||'Ajouts maison';
+const saveChore=async(id,x={})=>{const n=$('en-'+id).value.trim();if(!n)return toast('Donne un nom à la tâche.');const t=cat().find(t=>t.id===id),o={...S.chores[id],by:me,at:Date.now(),n,m:Math.max(1,Math.min(240,Math.round(+$('em-'+id).value)||5)),f:+$('ef-'+id).value,w:$('ew-'+id).value,...x};if(!DT.some(d=>d[0]===id))o.r=t?.r||'Ajouts maison';
  if(await put('chores',id,o)){S.chores[id]=o;neuf();const c=cat().find(t=>t.id===id);if($('ec-'+id))$('ec-'+id).innerHTML=calc(c);if('off'in x)settings();render();toast('Enregistré.')}};
 
 /* actions */
@@ -748,7 +752,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(x.ficf){$('dlg').close();log(x.ficf)}
  else if(x.ficp){$('dlg').close();declarer(tk(x.ficp))}
  else if(x.jt)toast("Quand toutes les missions du jour sont faites, à vous deux, le coffre s'ouvre.");
- else if(x.go){$('nots').close();tab=x.go;if(x.gd)pday=+x.gd;if(x.ob)vise=x.ob;render();scrollTo(0,0)}
+ else if(x.go){$('nots').close();tab=x.go;if(tab==='reg')settings();if(x.gd)pday=+x.gd;if(x.ob)vise=x.ob;render();scrollTo(0,0)}
  else if(x.rep)once(x.ak,async()=>{const a=S.asks[x.ak];if(!a)return;if(a.k==='note'){if(await put('asks',x.ak,{...a,st:'non',ra:Date.now()})){listeN(fil(),vuA);toast('Noté, aucun point pour cette fois.')}return}if(a.k==='fait'){const q=S.events[a.e];if(x.rep==='oui'&&(!q||!await put('events',a.e,{...q,p:'duo'})))return q||toast('Cette tâche a été annulée entre-temps.');if(await put('asks',x.ak,{...a,st:x.rep,ra:Date.now()})){listeN(fil(),vuA);toast(x.rep==='oui'?`+${a.pts} points pour toi aussi !`:'Noté, rien ne change pour toi.');badges()}return}if(x.rep==='oui'&&!await put('plans',a.day+'-'+a.t,{t:a.t,day:a.day,p:a.k==='duo'?'duo':a.from,at:Date.now(),by:me}))return;if(await put('asks',x.ak,{...a,st:x.rep,ra:Date.now()})){listeN(fil(),vuA);toast(a.k==='duo'?(x.rep==='oui'?`${jn(un(a.day))}, vous le faites à deux.`.replace(/^./,c=>c.toUpperCase()):`${nm(a.from)} est au courant.`):x.rep==='oui'?`C'est ${nm(a.from)} qui s'en charge.`:'Tu la gardes.')}})
  else if(x.poch)once('poch',pochette);
  else if(x.voir)voir(x.voir);
@@ -770,7 +774,7 @@ $('w1').onclick=()=>setMe('p1');$('w2').onclick=()=>setMe('p2');$('chg').onclick
 $('fnames').onsubmit=e=>{e.preventDefault();const a=$('n1').value.trim(),b=$('n2').value.trim();if(a&&b)once('g',()=>put('game','main',{p1:a,p2:b,start:G()?.start||iso(dn()),home:homeGet('home1')}))};
 $('fset').onsubmit=e=>{e.preventDefault();const a=$('s1').value.trim(),b=$('s2').value.trim();if(a&&b)once('g',async()=>{const{kdo,gros,stake,...g0}=G(),g={...g0,p1:a,p2:b,home:homeGet('home2')};if(await put('game','main',g)){S.game={...S.game,main:g};neuf();settings();render();toast('Enregistré.')}})};
 $('eds').onchange=e=>{const d=e.target.closest('.ed');if(d)saveChore(d.dataset.id)};
-$('addt').onclick=async()=>{const id='x'+nid(),o={n:'Nouvelle tâche',m:10,f:7,w:'auto',r:'Ajouts maison'};if(await put('chores',id,o)){S.chores[id]=o;neuf();settings();const i=$('en-'+id);i.closest('details').open=true;i.select()}};
+$('addt').onclick=async()=>{const id='x'+nid(),o={by:me,at:Date.now(),n:'Nouvelle tâche',m:10,f:7,w:'auto',r:'Ajouts maison'};if(await put('chores',id,o)){S.chores[id]=o;neuf();settings();const i=$('en-'+id);i.closest('details').open=true;i.select()}};
 $('motb').onclick=()=>once('motb',async()=>{const v=$('motx').value.trim(),o=oth(me);if(!v)return toast('Écris un mot avant de fermer l’enveloppe.');if(await put('words','w-'+nid(),{to:o,by:me,tx:v,at:Date.now(),day:''})){$('motx').value='';toast('Enveloppe fermée.')}});
 $('bell').onclick=ouvreN;$('pnew').onclick=()=>prevoir();for(const i of['dlg','nots'])$(i).onclick=e=>{if(e.target===$(i))$(i).close()};
 document.addEventListener('submit',e=>{if(e.target.id==='fvm'){e.preventDefault();return vmok(+e.target.querySelector('input').value)}if(e.target.id==='fenv'){e.preventDefault();const v=$('env').value.trim();if(v&&envies(me).length<40)once('env',async()=>{if(await ecritE([...envies(me),{i:nid(),n:v}]))$('env').value=''});return}if(e.target.id!=='fth')return;e.preventDefault();const v=e.target.querySelector('input').value.trim(),m=e.target.dataset.tm;if(v){document.activeElement.blur();once('th',()=>put('game','th-'+m,{n:v,by:me,at:Date.now()}).then(()=>setTimeout(()=>sur('mesures',mesurer),2500)))}});
@@ -783,7 +787,7 @@ setInterval(tick,1000);
    La base est lue d'un coup à chaque ouverture : elle doit rester petite (25 000 fiches au plus, et bien moins par collection).
    Les vieilles fiches sont donc réunies par mois dans une seule fiche « pack- », relue comme si rien n'avait changé.
    Ordre obligatoire : écrire le paquet, le relire sur le serveur, comparer, et seulement ensuite effacer les fiches réunies. */
-const VER='2026.12.30-4';$('ver').textContent='Version '+VER;
+const VER='2026.12.30-5';$('ver').textContent='Version '+VER;
 let nSou=0,depart=0,lentR=0,ips=0;
 const souci=(q,e)=>{const m=String(e?.message||e?.code||e).slice(0,300);console.error(q,e);if(!db||nSou>5||/ResizeObserver/.test(m))return;nSou++;db.doc('soucis/e'+hash(VER+q+m)).set({q,m,s:String(e?.stack||'').slice(0,600),v:VER,p:me||'',ua:navigator.userAgent.slice(0,180),at:Date.now()}).catch(()=>{})};
 const sur=(q,f)=>{try{const x=f();x?.catch?.(e=>souci(q,e));return x}catch(e){souci(q,e)}};
