@@ -99,13 +99,24 @@ const Q=q=>({where:(...a)=>Q({...q,w:[...q.w,a]}),orderBy:(f,s='asc')=>Q({...q,o
  onSnapshot(f){const e={q,f,k:null};E.add(e);if(frais)queueMicrotask(()=>E.has(e)&&e.k==null&&dit(e,true));return()=>E.delete(e)}});
 const DB={doc:fiche,collection:c=>Q({c,w:[]})};
 let pret;const quand=new Promise(r=>pret=r);let photoJeu=null;
-window.claude={use:async q=>{await quand;return q==='db'?DB:q==='user'?{id:async()=>app}:null},
+
+/* ===== les notifications, même jeu fermé : le contenu part chiffré avec la clé de la maison, le serveur ne sait pas de quoi il s'agit ===== */
+const AV=BASE+'/functions/v1/avis',avOk=()=>'serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window,avOn=()=>avOk()&&Notification.permission==='granted'&&relit('bib-avis')==='1',avR=()=>Promise.race([navigator.serviceWorker.ready,dors(9000).then(()=>{throw err('unavailable')})]);
+const avPoste=async s=>{const j=s?.toJSON();await api('abonner',{p_jeton:K.jeton,p_app:app,p_sub:s?{endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth}:null})};
+async function avInscrit(){const g=await avR();let s=await g.pushManager.getSubscription();const pub=await fetch(AV,{headers:{apikey:PUB},credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>r.ok?r.json():0).then(x=>x?.pub).catch(()=>null);if(!pub)throw err('unavailable');
+ if(s&&url64(new Uint8Array(s.options.applicationServerKey||[]))!==pub){await s.unsubscribe();s=null}s??=await g.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:deurl(pub)});await avPoste(s);garde('bib-avis','1')}
+async function avActive(){if(!avOk())throw err('non');const p=await Notification.requestPermission();if(p!=='granted')throw err('bloque');await avInscrit();boutons();photoAvis?.()}
+async function avCoupe(){garde('bib-avis','0');boutons();try{const s=await(await avR()).pushManager.getSubscription();await avPoste(null);await s?.unsubscribe()}catch{}}
+const avVu={};async function avDis(k,pour){pour=pour.filter(Boolean).slice(0,10);if(!K||!pour.length||Date.now()-(avVu[k]||0)<(k==='essai'?2000:45000))return null;avVu[k]=Date.now();const r=await fetch(AV,{method:'POST',headers:{apikey:PUB,'Content-Type':'application/json'},body:JSON.stringify({jeton:K.jeton,pour,c:await enferme(K.f,'avis',{k,t:Date.now()})}),credentials:'omit',referrerPolicy:'no-referrer',keepalive:true});if(!r.ok)throw err('avis',''+r.status);return(await r.json()).r}
+const avSoucis={bloque:'Les notifications sont bloquées. Ouvre les réglages du téléphone, puis Applis, bibitoss, Notifications.',non:'Ce navigateur ne sait pas envoyer de notifications. Ouvre le jeu avec Chrome.'};let photoAvis=null;
+window.claude={avis:{ok:avOk,on:avOn,non:()=>relit('bib-avis')==='0',plusTard:()=>garde('bib-avis','0'),active:avActive,dis:avDis,souci:e=>avSoucis[e?.code]||'Pas de connexion. Réessaie dans un moment.',change:f=>{photoAvis=f}},use:async q=>{await quand;return q==='db'?DB:q==='user'?{id:async()=>app}:null},
  hot:{snapshot:f=>{photoJeu=f},ready:f=>{let h={};try{const x=JSON.parse(sessionStorage.getItem('bib-suite')||'null');sessionStorage.removeItem('bib-suite');if(x&&Date.now()-x.t<36e5)h=x.h}catch{}f(h)}}};
 
 /* ===== entrer, sortir ===== */
 async function entre(k,x){K=k;app=x.app;n=x.n||0;ferme=false;R.classList.remove('attend');cache();
  if(x.f?.length){const b=new Set;(await Promise.all(x.f.map(([i,c,v])=>libere(k.f,i,c).then(o=>[i,o,v],()=>null)))).forEach(z=>z?pose(z[0],z[1].p,z[1].d,z[2],b):n=0)}else n=0
  pret();dernier=Date.now();tirer().catch(()=>{});setTimeout(()=>{if(!frais&&D.size)annonce(new Set,true)},2500);
+ if(avOn())setTimeout(()=>avInscrit().catch(()=>{}),6000);
  branche();navigator.storage?.persist?.().catch(()=>{});boutons();
  setTimeout(async()=>{if(await lisX('note')===0&&relit('bib-rappel')!==new Date().toDateString()&&!document.querySelector('dialog[open],#maison'))secours(true)},x.neuf||apres()?400:9000)}
 const apres=()=>{try{return sessionStorage.getItem('bib-apres')}catch{}};
@@ -175,18 +186,21 @@ async function faire(q,b){if(q==='accueil')accueil(true);else if(q==='saute')acc
  else if(q==='entre'){const s=await deCode($m('#ms').value);if(!s)return non('Il y a une faute de copie. Vérifie chaque signe.');b.disabled=true;non('');try{await adopte(s)}catch(e){b.disabled=false;non(pourquoi(e))}}
  else if(q==='note'){if(propre($m('#mv').value)!==(await enCode(K.s)).slice(-4))return non('Ce n’est pas ça. Vérifie ton papier.');await range(x=>{x.put(1,'note')});const ap=apres();try{sessionStorage.removeItem('bib-apres')}catch{}ap?montre():cache()}
  else if(q==='change'){b.disabled=true;$m('[data-m=ferme]').disabled=true;non('On change la clé, ne ferme pas le jeu…');try{await changer()}catch(e){b.disabled=false;$m('[data-m=ferme]').disabled=false;non(pourquoi(e))}}}
+const avMsg=t=>{const e=document.getElementById('maison-n');if(e)e.textContent=t};
+async function avis(q){avMsg('Un instant…');try{if(q==='avoui'){await avActive();avMsg('C’est activé.')}else if(q==='avnon'){await avCoupe();avMsg('C’est coupé sur ce téléphone.')}else{const r=await avDis('essai',[app]);avMsg(r===null?'Attends deux secondes.':r.some(x=>x>=200&&x<300)?'Envoyée. Elle arrive même si tu fermes le jeu.':r.length?'Google ne l’a pas prise. Coupe les notifications, puis active-les de nouveau.':'Ce téléphone n’est plus inscrit. Coupe les notifications, puis active-les de nouveau.')}}catch(e){avMsg(avSoucis[e?.code]||'Pas de connexion. Réessaie dans un moment.')}}
 /* dans les réglages du jeu */
-async function boutons(){await page();const v=document.getElementById('ver');if(!v||!K)return;let d=document.getElementById('maison-r');if(!d){d=document.createElement('div');d.id='maison-r';v.before(d);d.onclick=e=>{const q=e.target.closest('[data-m]')?.dataset.m;if(q==='montre')montre();else if(q==='secours')secours();else if(q==='cle')demandeCle();else if(q==='installe')faire(q)}}
- d.innerHTML='<h2>Vos téléphones</h2><p>Tout est chiffré sur vos téléphones avant de partir. Personne d’autre ne peut lire votre partie. Pour les mises à jour, seuls partent en clair le thème choisi pour un mois, les erreurs, le modèle du téléphone et la vitesse.</p><button data-m="montre">Relier un téléphone</button><button data-m="secours">Le code de secours</button><button data-m="cle">Changer la clé</button>'+(inst&&!app0()?'<button data-m="installe">Installer le jeu</button>':'')}
+async function boutons(){await page();const v=document.getElementById('ver');if(!v||!K)return;let d=document.getElementById('maison-r');if(!d){d=document.createElement('div');d.id='maison-r';v.before(d);d.onclick=e=>{const q=e.target.closest('[data-m]')?.dataset.m;if(q?.startsWith('av'))avis(q);if(q==='montre')montre();else if(q==='secours')secours();else if(q==='cle')demandeCle();else if(q==='installe')faire(q)}}
+ d.innerHTML='<h2>Les notifications</h2><p>Pour savoir, même jeu fermé, quand l’autre attend ta réponse, te donne des points ou t’écrit. Elles ne disent jamais quoi, au cas où quelqu’un regarde ton écran.</p>'+(!avOk()?'<p>'+avSoucis.non+'</p>':avOn()?'<button data-m="avessai">M’envoyer un essai</button><button data-m="avnon">Les couper ici</button>':'<button data-m="avoui">Activer les notifications</button>')+'<p id="maison-n" role="status"></p><h2 style="margin-top:22px">Vos téléphones</h2><p>Tout est chiffré sur vos téléphones avant de partir. Personne d’autre ne peut lire votre partie. Pour les mises à jour, seuls partent en clair le thème choisi pour un mois, les erreurs, le modèle du téléphone et la vitesse.</p><button data-m="montre">Relier un téléphone</button><button data-m="secours">Le code de secours</button><button data-m="cle">Changer la clé</button>'+(inst&&!app0()?'<button data-m="installe">Installer le jeu</button>':'')}
 
 /* ===== les mises à jour : elles se posent quand on quitte le jeu, jamais en pleine partie ===== */
 function majs(){if(!('serviceWorker'in navigator)||location.protocol==='file:')return;const avant=!!navigator.serviceWorker.controller;let fait=false,vuA=Date.now(),reg=null;
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!avant||fait)return;fait=true;try{const h=photoJeu?.();if(h)sessionStorage.setItem('bib-suite',JSON.stringify({t:Date.now(),h}))}catch{}location.reload()});
  const pose=()=>{if(document.hidden&&!$m('*'))reg?.waiting?.postMessage('va')};
+ navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='cloche')window.dispatchEvent(new Event('bib-cloche'))});
  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{reg=r;pose();r.addEventListener('updatefound',()=>r.installing?.addEventListener('statechange',pose))}).catch(()=>{});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)pose();else if(reg&&Date.now()-vuA>18e5){vuA=Date.now();reg.update().catch(()=>{})}})}
 
-(async()=>{const h=location.hash,l=lien(h),o=/#o=(\w{6,12})/.exec(h)?.[1];if(l||o)history.replaceState(null,'',location.pathname);
+(async()=>{const h=location.hash,l=lien(h),o=/#o=(\w{6,12})/.exec(h)?.[1];if(h==='#n'){history.replaceState(null,'',location.pathname);quand.then(()=>{const f=()=>frais?setTimeout(()=>window.dispatchEvent(new Event('bib-cloche')),600):setTimeout(f,300);f()})}if(l||o)history.replaceState(null,'',location.pathname);
  majs();veille();
  if(!SU||!window.indexedDB)return vue('<h1>Ce navigateur est trop ancien</h1><p>Ouvre le jeu avec une version récente de Chrome ou de Safari.</p>');
  try{const s=await lisX('cle');if(s){if(l)garde('bib-l');return await entre(await clef(s),{app:await lisX('app'),n:await lisX('n'),f:await lisF()})}}catch(e){console.error(e);return vue('<h1>La mémoire du téléphone est bloquée</h1><p>Le jeu a besoin de garder sa clé ici. Ouvre-le en dehors de la navigation privée.</p>'+B('relance','Réessayer'))}

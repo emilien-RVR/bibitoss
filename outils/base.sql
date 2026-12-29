@@ -190,3 +190,48 @@ create function prive.oublier() returns trigger language plpgsql set search_path
 revoke execute on function prive.oublier() from public, anon, authenticated;
 create trigger cle_changee after update of jeton on prive.maisons for each row when (old.jeton is distinct from new.jeton) execute function prive.oublier();
 create or replace function public.veille() returns boolean language plpgsql security definer set search_path='' as $$ begin perform prive.copier(); return true; end $$;
+-- notifications : l'adresse de chaque téléphone chez Google (Android) ou Apple. Le contenu est chiffré deux fois :
+-- par la clé de la maison, puis pour le téléphone. La base ne sait pas de quoi parle une notification.
+create table prive.abonnes(
+  maison bigint not null references prive.maisons(id) on delete cascade,
+  app text not null check(length(app) between 4 and 40),
+  sub jsonb not null check(length(sub::text)<=1500),
+  maj timestamptz not null default now(),
+  primary key(maison,app));
+create table prive.avis_jour(maison bigint not null references prive.maisons(id) on delete cascade,jour date not null,n int not null default 0,primary key(maison,jour));
+create table prive.avis_cle(un boolean primary key default true check(un),pub text not null,priv jsonb not null);
+alter table prive.abonnes enable row level security;
+alter table prive.avis_jour enable row level security;
+alter table prive.avis_cle enable row level security;
+revoke all on prive.abonnes,prive.avis_jour,prive.avis_cle from public, anon, authenticated;
+
+create function public.abonner(p_jeton text,p_app text,p_sub jsonb) returns void language plpgsql security definer set search_path='' as $$
+declare m bigint:=prive.entre(p_jeton);
+begin
+  if p_sub is null or jsonb_typeof(p_sub)='null' then delete from prive.abonnes where maison=m and app=p_app; return; end if;
+  if (select count(*) from prive.abonnes where maison=m and app<>p_app)>=10 then raise sqlstate 'PT400' using message='trop'; end if;
+  delete from prive.abonnes where sub->>'endpoint'=p_sub->>'endpoint' and app<>p_app;
+  insert into prive.abonnes(maison,app,sub) values(m,p_app,p_sub) on conflict(maison,app) do update set sub=excluded.sub,maj=now();
+end $$;
+
+-- réservées à la fonction d'envoi
+create function public.avis_prendre(p_jeton text,p_apps text[]) returns jsonb language plpgsql security definer set search_path='' as $$
+declare m bigint:=prive.entre(p_jeton); k int;
+begin
+  insert into prive.avis_jour(maison,jour,n) values(m,current_date,1) on conflict(maison,jour) do update set n=prive.avis_jour.n+1 returning n into k;
+  delete from prive.avis_jour where maison=m and jour<current_date-7;
+  if k>80 then return '[]'::jsonb; end if;
+  return coalesce((select jsonb_agg(sub) from prive.abonnes where maison=m and app=any(p_apps)),'[]'::jsonb);
+end $$;
+create function public.avis_perdu(p_endpoint text) returns void language sql security definer set search_path='' as $$ delete from prive.abonnes where sub->>'endpoint'=p_endpoint $$;
+create function public.avis_cles(p_pub text,p_priv jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
+begin
+  if p_pub is not null then insert into prive.avis_cle(pub,priv) values(p_pub,p_priv) on conflict do nothing; end if;
+  return (select jsonb_build_object('pub',pub,'priv',priv) from prive.avis_cle);
+end $$;
+revoke execute on function public.abonner(text,text,jsonb),public.avis_prendre(text,text[]),public.avis_perdu(text),public.avis_cles(text,jsonb) from public, anon, authenticated;
+grant execute on function public.abonner(text,text,jsonb) to anon;
+grant execute on function public.avis_prendre(text,text[]),public.avis_perdu(text),public.avis_cles(text,jsonb) to service_role;
+
+-- clé changée : l'ancien téléphone ne reçoit plus rien, les autres se réinscrivent tout seuls
+create or replace function prive.oublier() returns trigger language plpgsql set search_path='' as $$ begin delete from prive.copies where maison=new.id; delete from prive.abonnes where maison=new.id; return new; end $$;
